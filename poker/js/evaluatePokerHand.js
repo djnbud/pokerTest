@@ -22,16 +22,92 @@
  *		"royalflush" - A 10, Jack, Queen, King and Ace ranked cards of the same suit
  */
 function evaluatePokerHand( hand ) {
-	// Here is an example of how to access the card data. You may wish to use this for debugging purposes.
-	// You can delete this for loop or modify it for your own purposes
-	for ( let index=0; index<hand.length; ++index ) {
-		const card = hand[index];
-		console.log( `Card ${index+1}: ${card.suit} x ${card.rank}` );
+	
+	//Iterate over the array to provide a count of each suit and rank in the hand
+	const cardCounts = hand.reduce((acc, { suit, rank }) => {
+		acc.suits[suit] = (acc.suits[suit] || 0) + 1;
+		acc.ranks[rank] = (acc.ranks[rank] || 0) + 1;
+		return acc;
+		}, { suits: {}, ranks: {} });
+
+	let winType = checkRankCounts(cardCounts.ranks, cardCounts.suits);
+
+	if(winType !== ""){
+		return winType;
+	}
+
+	let straightCheck = checkForStraightsAndFlush(cardCounts.ranks, cardCounts.suits);
+
+	if(straightCheck !== ""){
+		return straightCheck;
 	}
 	
-	// TODO: Put your evaluation code here.
-
 	return "highcard";
 }
+
+//checks how often a given rank appears in the hand for pairs to four of a kind wins
+function checkRankCounts(ranks){
+	if(Object.values(ranks).includes(4)){
+		return "fourofakind";
+	}
+	if(Object.values(ranks).includes(3) && Object.values(ranks).includes(2)){
+		return "fullhouse";
+	}
+	if(Object.values(ranks).includes(3)){
+		return "threeofakind";
+	}
+	
+	if(Object.values(ranks).filter(v => v === 2).length === 2){
+		return "twopair";
+	}
+	if(Object.values(ranks).includes(2)){
+		return "pair";
+	}
+	
+	return "";
+}
+
+//Checks if the hand does have a straight and if so then check if potential for flush straight combo
+function checkForStraightsAndFlush(ranks,suits){
+	//sort out the ranks so we can loop through to see if they go up by 1. NOTE royals made tricky as ace is number 1
+	const sortedRanks = Object.keys(ranks).map(Number).sort((a, b) => a - b);
+	let flushCheck = checkSuitCounts(suits);
+	for (let i = 0; i < sortedRanks.length; i++) {
+		let first = sortedRanks[0];
+		let second = sortedRanks[1];
+
+		let currentRank = sortedRanks[i];
+  		let nextRank = sortedRanks[i + 1];
+
+
+		if(i === sortedRanks.length - 1){
+			
+			if(flushCheck === "flush" && first === 1 && second === 10){
+				return "royalflush";
+			}
+
+			return "straight" + flushCheck;
+		}
+		
+		if(nextRank === currentRank + 1){
+			continue
+		}else{
+			//this check is potential for royals
+			if(first === 1 && second === 10 && i === 0){
+				continue;
+			}
+			return flushCheck;
+		}		
+	}
+}
+
+//Checks if all 5 suits match for flushes
+function checkSuitCounts(suits){
+	if(Object.values(suits).includes(5)){
+		return "flush"
+	}
+	return "";
+}
+
 
 module.exports = evaluatePokerHand;
